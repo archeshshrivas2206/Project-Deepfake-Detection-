@@ -1,10 +1,10 @@
-# 🛡️ Deepfake Detection — Minor Project
+# Deepfake Detection — Minor Project
 
 An AI/ML-based web application to detect face-swap deepfakes in images and videos using a HuggingFace transformer model.
 
 ---
 
-## 🔍 What It Does
+## What It Does
 
 Users upload an image or video through a modern web UI, and the application:
 
@@ -20,7 +20,7 @@ For videos, the app uses advanced techniques:
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 User uploads image/video
@@ -50,7 +50,7 @@ Frontend displays verdict with animated confidence bars
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 deepfake_project/
@@ -73,7 +73,7 @@ deepfake_project/
 
 ---
 
-## 🚀 Setup & Installation
+## Setup & Installation
 
 ### Prerequisites
 - Python 3.10+
@@ -104,7 +104,7 @@ The app will start on `http://localhost:5000`. The HuggingFace model will be dow
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
 ### `GET /`
 Serves the web UI for uploading and analyzing media.
@@ -161,7 +161,7 @@ Analyze a video for deepfake content.
 
 ---
 
-## 🧠 Tech Stack
+## Tech Stack
 
 | Technology | Purpose |
 |---|---|
@@ -175,7 +175,7 @@ Analyze a video for deepfake content.
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 The app can be configured via environment variables:
 
@@ -186,7 +186,3 @@ The app can be configured via environment variables:
 | `MAX_CONTENT_LENGTH` | `268435456` (256MB) | Maximum upload file size in bytes |
 
 ---
-
-## 📄 License
-
-This project was created as an academic minor project.
