@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project-specific
+hf_deepfake/static/uploads/*
+!hf_deepfake/static/uploads/.gitkeep
+*.pth
+*.pt
+
+# Junk directories (created by malformed curl commands)
+-L/
+-o/
+
+# OS
+.DS_Store
+Thumbs.db
