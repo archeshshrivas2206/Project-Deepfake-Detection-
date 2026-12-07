@@ -1,125 +1,268 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deepfake Detector AI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=2">
+    <title>DeepScan — Deepfake Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-
 <body>
 
-    <div class="app-container">
+    <!-- ═══════════════════════════════════════════════════════
+         NAVBAR
+    ═══════════════════════════════════════════════════════ -->
+    <nav class="navbar">
+        <div class="nav-inner">
+            <div class="nav-brand">
+                <span class="brand-mark"></span>
+                <span class="brand-name">DeepScan</span>
+                <span class="brand-version">v2.0 · Academic Prototype</span>
+            </div>
+            <div class="nav-status">
+                <span class="status-dot" id="model-status-dot"></span>
+                <span class="status-text" id="model-status-text">Connecting…</span>
+            </div>
+        </div>
+    </nav>
 
-        <!-- Header -->
-        <header class="header">
-            <h1>Deepfake Detector</h1>
-            <p>Advanced AI Forensics for Image & Video Authentication</p>
-        </header>
+    <!-- ═══════════════════════════════════════════════════════
+         MAIN WORKSPACE
+    ═══════════════════════════════════════════════════════ -->
+    <main class="workspace">
 
-        <!-- Main Content -->
-        <main class="main-grid">
+        <!-- ── LEFT RAIL: Upload + Settings ── -->
+        <aside class="rail rail-left">
 
-            <!-- Left Column: Input -->
-            <section class="card input-card">
-                <h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                    Upload Media
-                </h2>
+            <section class="panel" id="upload-panel">
+                <div class="panel-header">
+                    <span class="panel-label">01 — INPUT</span>
+                    <h2 class="panel-title">Upload Media</h2>
+                </div>
 
-                <div class="upload-area" id="upload-area">
+                <div class="drop-zone" id="upload-area">
                     <input type="file" id="file-upload" class="file-input" accept="image/*,video/*">
-                    <div class="upload-icon">📁</div>
-                    <p><strong>Click to upload</strong> or drag and drop</p>
-                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem">Supports JPG, PNG, MP4,
-                        AVI</p>
+                    <div class="dz-idle" id="dz-idle">
+                        <div class="dz-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <p class="dz-primary">Drop file here or <span class="dz-link">browse</span></p>
+                        <p class="dz-hint">JPG · PNG · MP4 · AVI · WEBP · up to 256 MB</p>
+                    </div>
+                    <div class="dz-ready hidden" id="dz-ready">
+                        <div class="dz-file-icon" id="dz-file-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="2" width="20" height="20" rx="4"/>
+                                <path d="M8 12l3 3 5-5"/>
+                            </svg>
+                        </div>
+                        <div class="dz-file-info">
+                            <span class="dz-file-name" id="dz-file-name">file.jpg</span>
+                            <span class="dz-file-size" id="dz-file-size">0 KB</span>
+                        </div>
+                        <button class="dz-remove" id="dz-remove" title="Remove file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Video Options (Hidden by default) -->
-                <div id="video-options" class="options-group hidden">
-                    <div class="option-row">
-                        <label for="opt-thresh">Threshold</label>
-                        <input type="number" id="opt-thresh" step="0.1" min="0" max="1" value="0.5">
+                <!-- Preview -->
+                <div class="media-preview hidden" id="media-preview">
+                    <img id="image-preview" class="preview-img hidden" alt="">
+                    <video id="video-preview" class="preview-vid hidden" controls playsinline></video>
+                </div>
+
+                <!-- Video Options -->
+                <div class="video-opts hidden" id="video-options">
+                    <div class="opts-header">Video sampling options</div>
+                    <div class="opt-row">
+                        <label for="opt-sample">Sample every <strong id="sample-val">15</strong> frames</label>
+                        <input type="range" id="opt-sample" min="1" max="60" value="15">
                     </div>
-                    <div class="option-row">
-                        <label for="opt-sample">Sample Rate (N)</label>
-                        <input type="number" id="opt-sample" min="1" value="15">
+                    <div class="opt-row">
+                        <label for="opt-max">Max frames <strong id="max-val">30</strong></label>
+                        <input type="range" id="opt-max" min="5" max="120" value="30">
+                    </div>
+                    <div class="opt-row">
+                        <label for="opt-thresh">Fake threshold <strong id="thresh-val">0.50</strong></label>
+                        <input type="range" id="opt-thresh" min="0" max="1" step="0.05" value="0.5">
                     </div>
                 </div>
 
-                <button id="analyze-btn" class="btn btn-primary" disabled>
-                    Analyze Media
+                <button class="analyze-btn" id="analyze-btn" disabled>
+                    <span class="btn-text">Run Analysis</span>
+                    <span class="btn-spinner hidden" id="btn-spinner">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-icon">
+                            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                        </svg>
+                    </span>
                 </button>
+
+                <p class="disclaimer">
+                    This tool produces model assessments for human review — not conclusive proof.
+                </p>
             </section>
 
-            <!-- Right Column: Results & Preview -->
-            <section class="results-section">
+        </aside>
 
-                <!-- Preview Card -->
-                <div class="card">
-                    <h2>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
+        <!-- ── CENTER: Results ── -->
+        <section class="center-zone">
+
+            <!-- Idle state -->
+            <div class="idle-state" id="idle-state">
+                <div class="idle-graphic">
+                    <div class="idle-ring ring-1"></div>
+                    <div class="idle-ring ring-2"></div>
+                    <div class="idle-ring ring-3"></div>
+                    <div class="idle-label">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                         </svg>
-                        Preview
-                    </h2>
-                    <div class="preview-container" id="preview-container">
-                        <div id="placeholder-text" class="placeholder-text">No media selected</div>
-                        <img id="image-preview" class="preview-media hidden" alt="Image Preview">
-                        <video id="video-preview" class="preview-media hidden" controls playsinline></video>
+                    </div>
+                </div>
+                <h3>No analysis yet</h3>
+                <p>Upload an image or video and click <em>Run Analysis</em> to begin.</p>
+            </div>
+
+            <!-- Results (hidden until analysis completes) -->
+            <div class="results-zone hidden" id="results-zone">
+
+                <!-- ── Overall Verdict ── -->
+                <div class="verdict-banner" id="verdict-banner">
+                    <div class="vb-left">
+                        <div class="vb-label">OVERALL VERDICT</div>
+                        <div class="vb-value" id="verdict-value">—</div>
+                    </div>
+                    <div class="vb-right">
+                        <div class="vb-meter-wrap">
+                            <div class="vb-meter-label">
+                                <span>REAL</span>
+                                <span>FAKE</span>
+                            </div>
+                            <div class="vb-meter-track">
+                                <div class="vb-meter-fill" id="verdict-meter"></div>
+                                <div class="vb-meter-needle" id="verdict-needle"></div>
+                            </div>
+                            <div class="vb-meter-score">
+                                <span class="vb-score-num" id="fake-pct">—</span>
+                                <span class="vb-score-label">fake confidence</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Analysis Result Card (Hidden initially) -->
-                <div id="result-card" class="card hidden" style="margin-top: 2rem;">
-                    <h2>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                        </svg>
-                        Analysis Report
-                    </h2>
-
-                    <div id="verdict-box" class="verdict-box">
-                        <div class="verdict-label">DETECTION RESULT</div>
-                        <div id="verdict-value" class="verdict-value">--</div>
+                <!-- ── Stats Row ── -->
+                <div class="stats-row" id="stats-row">
+                    <div class="stat-cell" id="stat-faces">
+                        <div class="stat-num" id="stat-faces-num">—</div>
+                        <div class="stat-lbl">faces detected</div>
                     </div>
+                    <div class="stat-cell" id="stat-frames">
+                        <div class="stat-num" id="stat-frames-num">—</div>
+                        <div class="stat-lbl">frames sampled</div>
+                    </div>
+                    <div class="stat-cell">
+                        <div class="stat-num" id="stat-max-score">—</div>
+                        <div class="stat-lbl">peak fake score</div>
+                    </div>
+                    <div class="stat-cell">
+                        <div class="stat-num" id="stat-median">—</div>
+                        <div class="stat-lbl">median score</div>
+                    </div>
+                </div>
 
-                    <div class="confidence-bars">
-                        <div class="bar-group">
-                            <span class="bar-label">FAKE</span>
-                            <div class="progress-track">
-                                <div id="bar-fake" class="progress-fill fake" style="width: 0%"></div>
-                            </div>
-                            <span id="val-fake" class="bar-value">0%</span>
+                <!-- ── Per-Face Results ── -->
+                <div class="section-block" id="face-results-block">
+                    <div class="section-block-header">
+                        <span class="section-block-label">PER-FACE ANALYSIS</span>
+                        <span class="section-block-note" id="face-note"></span>
+                    </div>
+                    <div class="face-grid" id="face-grid">
+                        <!-- Face cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- ── Frame Timeline (video only) ── -->
+                <div class="section-block hidden" id="frame-timeline-block">
+                    <div class="section-block-header">
+                        <span class="section-block-label">FRAME-BY-FRAME SCORES</span>
+                        <span class="section-block-note">0.5 = threshold</span>
+                    </div>
+                    <div class="timeline-wrap">
+                        <div class="timeline-chart" id="timeline-chart">
+                            <!-- bars injected by JS -->
                         </div>
-                        <div class="bar-group">
-                            <span class="bar-label">REAL</span>
-                            <div class="progress-track">
-                                <div id="bar-real" class="progress-fill real" style="width: 0%"></div>
-                            </div>
-                            <span id="val-real" class="bar-value">0%</span>
+                        <div class="timeline-axis">
+                            <span>Frame 0</span>
+                            <span id="timeline-last-frame"></span>
                         </div>
                     </div>
                 </div>
 
-            </section>
+                <!-- ── Evidence Note ── -->
+                <div class="evidence-note" id="evidence-note">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <span id="evidence-note-text">Results represent model estimates. Human expert review is recommended before drawing conclusions.</span>
+                </div>
 
-        </main>
-    </div>
+            </div>
+        </section>
+
+        <!-- ── RIGHT RAIL: Conversational Assistant ── -->
+        <aside class="rail rail-right">
+            <section class="panel panel-chat" id="chat-panel">
+                <div class="panel-header">
+                    <span class="panel-label">02 — ASSISTANT</span>
+                    <h2 class="panel-title">Ask DeepScan</h2>
+                    <div class="assistant-status" id="assistant-status">
+                        <span class="status-dot offline" id="ollama-dot"></span>
+                        <span id="ollama-status-text">Ollama offline</span>
+                    </div>
+                </div>
+
+                <div class="chat-window" id="chat-window">
+                    <div class="chat-msg assistant" id="chat-welcome">
+                        <div class="msg-bubble">
+                            Upload and analyze a file first. I'll explain the results and answer your questions about the detection.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-row">
+                    <textarea
+                        id="chat-input"
+                        class="chat-input"
+                        placeholder="Ask about the analysis…"
+                        rows="1"
+                        disabled
+                    ></textarea>
+                    <button class="chat-send" id="chat-send" disabled title="Send">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="chat-note">Powered by Ollama (local LLM). Explanations are grounded in detector output only — the assistant cannot change the verdict.</p>
+            </section>
+        </aside>
+
+    </main>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
-
 </html>

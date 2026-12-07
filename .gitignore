@@ -27,4 +27,4 @@ hf_deepfake/static/uploads/*
 
 # OS
 .DS_Store
-Thumbs.db
+deepfakeenv
